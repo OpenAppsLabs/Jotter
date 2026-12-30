@@ -17,6 +17,7 @@
 package com.openappslabs.jotter.ui.screens.notedetailscreen
 
 import com.openappslabs.jotter.ui.components.BackButton
+import com.openappslabs.jotter.utils.DateTimeUtils
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -78,6 +79,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -93,7 +96,6 @@ import com.openappslabs.jotter.ui.theme.rememberJotterHaptics
 import com.openappslabs.jotter.utils.NoteUtils
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
@@ -122,6 +124,24 @@ fun NoteDetailScreen(
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val titleFocusRequester = remember { FocusRequester() }
     val contentFocusRequester = remember { FocusRequester() }
+
+    var titleTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+    var contentTextFieldValue by remember { mutableStateOf(TextFieldValue("")) }
+
+    LaunchedEffect(uiState.title, uiState.content) {
+        if (titleTextFieldValue.text != uiState.title) {
+            titleTextFieldValue = titleTextFieldValue.copy(
+                text = uiState.title,
+                selection = TextRange(uiState.title.length)
+            )
+        }
+        if (contentTextFieldValue.text != uiState.content) {
+            contentTextFieldValue = contentTextFieldValue.copy(
+                text = uiState.content,
+                selection = TextRange(uiState.content.length)
+            )
+        }
+    }
 
 
     var isViewMode by remember(uiState.isNotePersisted, userPrefs.defaultOpenInEdit) {
@@ -185,8 +205,10 @@ fun NoteDetailScreen(
         }
     }
 
+    val hasUnsavedChanges = !isViewMode && (uiState.isModified || (!uiState.isNotePersisted && (uiState.title.isNotBlank() || uiState.content.isNotBlank())))
+
     fun handleBack() {
-        if (uiState.isNotePersisted && !isViewMode && uiState.isModified) {
+        if (hasUnsavedChanges) {
             if (isImeVisible) {
                 pendingDiscard = true
                 keyboardController?.hide()
@@ -206,8 +228,7 @@ fun NoteDetailScreen(
         }
     }
 
-    val shouldInterceptBack = (uiState.isNotePersisted && !isViewMode && uiState.isModified) || 
-                              (!uiState.isNotePersisted && isImeVisible)
+    val shouldInterceptBack = hasUnsavedChanges || (!uiState.isNotePersisted && isImeVisible)
     BackHandler(enabled = shouldInterceptBack) {
         handleBack()
     }
@@ -344,6 +365,9 @@ fun NoteDetailScreen(
                         indication = null
                     ) {
                         if (!isTrashed && !isViewMode) {
+                            contentTextFieldValue = contentTextFieldValue.copy(
+                                selection = TextRange(contentTextFieldValue.text.length)
+                            )
                             contentFocusRequester.requestFocus()
                         }
                     }
@@ -353,8 +377,11 @@ fun NoteDetailScreen(
             ) {
                 Spacer(modifier = Modifier.height(8.dp))
                 BasicTextField(
-                    value = uiState.title,
-                    onValueChange = { viewModel.updateTitle(it) },
+                    value = titleTextFieldValue,
+                    onValueChange = { 
+                        titleTextFieldValue = it
+                        viewModel.updateTitle(it.text) 
+                    },
                     readOnly = isViewMode || isTrashed,
                     textStyle = titleStyle,
                     cursorBrush = cursorBrush,
@@ -370,7 +397,7 @@ fun NoteDetailScreen(
                         .focusRequester(titleFocusRequester),
                     decorationBox = { innerTextField ->
                         Box {
-                            if (uiState.title.isEmpty() && !isViewMode && !isTrashed) {
+                            if (titleTextFieldValue.text.isEmpty() && !isViewMode && !isTrashed) {
                                 Text(
                                     text = "Untitled",
                                     style = titleStyle.copy(color = onSurfaceColor.copy(alpha = 0.3f))
@@ -382,8 +409,11 @@ fun NoteDetailScreen(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 BasicTextField(
-                    value = uiState.content,
-                    onValueChange = { viewModel.updateContent(it) },
+                    value = contentTextFieldValue,
+                    onValueChange = { 
+                        contentTextFieldValue = it
+                        viewModel.updateContent(it.text) 
+                    },
                     readOnly = isViewMode || isTrashed,
                     textStyle = contentStyle,
                     cursorBrush = cursorBrush,
@@ -395,7 +425,7 @@ fun NoteDetailScreen(
                         .focusRequester(contentFocusRequester),
                     decorationBox = { innerTextField ->
                         Box {
-                            if (uiState.content.isEmpty() && !isViewMode && !isTrashed) {
+                            if (contentTextFieldValue.text.isEmpty() && !isViewMode && !isTrashed) {
                                 Text(
                                     text = "Start typing...",
                                     style = contentStyle.copy(color = onSurfaceColor.copy(alpha = 0.3f))
@@ -456,21 +486,12 @@ fun NoteDetailScreen(
 
 
     if (showNoteActionSheet) {
-        val locale = Locale.getDefault()
-        val dateString = remember(uiState.createdTime, userPrefs.is24HourFormat, userPrefs.dateFormat, locale) {
-            val datePattern = if (userPrefs.dateFormat.contains("/")) "${userPrefs.dateFormat}/yyyy"
-            else "${userPrefs.dateFormat} yyyy"
-            val timePattern = if (userPrefs.is24HourFormat) "HH:mm" else "hh:mm a"
-            val pattern = "$datePattern, $timePattern"
-            SimpleDateFormat(pattern, locale).format(Date(uiState.createdTime))
+        val dateString = remember(uiState.createdTime, userPrefs.is24HourFormat, userPrefs.dateFormat) {
+            DateTimeUtils.formatCombined(uiState.createdTime, userPrefs.dateFormat, userPrefs.is24HourFormat)
         }
 
-        val modifiedDateString = remember(uiState.lastEdited, userPrefs.is24HourFormat, userPrefs.dateFormat, locale) {
-            val datePattern = if (userPrefs.dateFormat.contains("/")) "${userPrefs.dateFormat}/yyyy"
-            else "${userPrefs.dateFormat} yyyy"
-            val timePattern = if (userPrefs.is24HourFormat) "HH:mm" else "hh:mm a"
-            val pattern = "$datePattern, $timePattern"
-            SimpleDateFormat(pattern, locale).format(Date(uiState.lastEdited))
+        val modifiedDateString = remember(uiState.lastEdited, userPrefs.is24HourFormat, userPrefs.dateFormat) {
+            DateTimeUtils.formatCombined(uiState.lastEdited, userPrefs.dateFormat, userPrefs.is24HourFormat)
         }
 
         NoteActionSheet(

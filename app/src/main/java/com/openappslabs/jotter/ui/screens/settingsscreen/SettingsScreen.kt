@@ -29,10 +29,9 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Label
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material.icons.filled.Security
@@ -73,6 +72,7 @@ fun SettingsScreen(
     onAppearanceClick: () -> Unit,
     onPreferencesClick: () -> Unit,
     onCategoriesClick: () -> Unit,
+    onTemplatesClick: () -> Unit,
     onTrashClick: () -> Unit,
     onSecurityClick: () -> Unit,
     viewModel: SettingsScreenViewModel = hiltViewModel()
@@ -149,6 +149,15 @@ fun SettingsScreen(
                         title = "Categories",
                         subtitle = "Add, edit or remove categories",
                         onClick = onCategoriesClick
+                    )
+
+                    TinyGap()
+
+                    SettingsItemArrow(
+                        icon = Icons.Default.Description,
+                        title = "Templates",
+                        subtitle = "Add, edit or remove templates",
+                        onClick = onTemplatesClick
                     )
 
                     TinyGap()

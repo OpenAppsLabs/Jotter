@@ -22,12 +22,14 @@ import com.openappslabs.jotter.data.model.Note
 import com.openappslabs.jotter.data.source.CategoryDao
 import com.openappslabs.jotter.data.source.JotterDatabase
 import com.openappslabs.jotter.data.source.NoteDao
+import com.openappslabs.jotter.data.source.TemplateDao
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 
 class NotesRepositoryImpl @Inject constructor(
     private val noteDao: NoteDao,
     private val categoryDao: CategoryDao,
+    private val templateDao: TemplateDao,
     private val database: JotterDatabase
 ) : NotesRepository {
 
@@ -81,16 +83,19 @@ class NotesRepositoryImpl @Inject constructor(
     override suspend fun getBackupData(): BackupData {
         val notes = noteDao.getAllNotesSync()
         val categories = categoryDao.getAllCategoriesSync()
-        return BackupData(notes, categories)
+        val templates = templateDao.getAllTemplatesSync()
+        return BackupData(notes = notes, categories = categories, templates = templates)
     }
 
     override suspend fun restoreBackupData(backupData: BackupData) {
         database.withTransaction {
             noteDao.deleteAllNotes()
             categoryDao.deleteAllCategories()
+            templateDao.deleteAllTemplates()
             val sanitizedNotes = backupData.notes.map { it.copy(isArchived = false) }
             noteDao.insertAll(sanitizedNotes)
             categoryDao.insertAll(backupData.categories)
+            templateDao.insertAll(backupData.templates)
         }
     }
 
@@ -98,6 +103,7 @@ class NotesRepositoryImpl @Inject constructor(
         database.withTransaction {
             noteDao.deleteAllNotes()
             categoryDao.deleteAllCategories()
+            templateDao.deleteAllTemplates()
         }
     }
 
