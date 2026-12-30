@@ -1,0 +1,6 @@
+> Warning: Please back up your notes before updating.
+
+Happy New Year! Thank you for using Jotter and for all your support.
+
+See what's new in 2.6.0 on GitHub:
+https://github.com/OpenAppsLabs/Jotter/compare/v2.5.1...v2.6.0
