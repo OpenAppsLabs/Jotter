@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.openappslabs.jotter.data.model.BackupData
 import com.openappslabs.jotter.data.repository.NotesRepository
+import com.openappslabs.jotter.data.repository.TemplateRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,15 +49,17 @@ data class DataManagementUiState(
 
 @HiltViewModel
 class DataManagementScreenViewModel @Inject constructor(
-    private val notesRepository: NotesRepository
+    private val notesRepository: NotesRepository,
+    private val templateRepository: TemplateRepository
 ) : ViewModel() {
     private val _internalUiState = MutableStateFlow(DataManagementUiState())
     val uiState: StateFlow<DataManagementUiState> = combine(
         _internalUiState,
         notesRepository.getAllNotes(),
-        notesRepository.getCategories()
-    ) { currentUi, notes, categories ->
-        val hasData = notes.isNotEmpty() || categories.isNotEmpty()
+        notesRepository.getCategories(),
+        templateRepository.getAllTemplates()
+    ) { currentUi, notes, categories, templates ->
+        val hasData = notes.isNotEmpty() || categories.isNotEmpty() || templates.isNotEmpty()
         currentUi.copy(hasDataToExport = hasData)
     }
     .distinctUntilChanged()
@@ -78,7 +81,7 @@ class DataManagementScreenViewModel @Inject constructor(
             try {
                 val jsonString = withContext(Dispatchers.IO) {
                     val backupData = notesRepository.getBackupData()
-                    if (backupData.notes.isEmpty() && backupData.categories.isEmpty()) {
+                    if (backupData.notes.isEmpty() && backupData.categories.isEmpty() && backupData.templates.isEmpty()) {
                         null
                     } else {
                         json.encodeToString(backupData)

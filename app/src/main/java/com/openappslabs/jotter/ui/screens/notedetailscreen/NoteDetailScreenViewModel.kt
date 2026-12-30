@@ -24,6 +24,7 @@ import androidx.navigation.toRoute
 import com.openappslabs.jotter.data.model.Note
 import com.openappslabs.jotter.data.repository.CategoryRepository
 import com.openappslabs.jotter.data.repository.NotesRepository
+import com.openappslabs.jotter.data.repository.TemplateRepository
 import com.openappslabs.jotter.data.repository.UserPreferences
 import com.openappslabs.jotter.data.repository.UserPreferencesRepository
 import com.openappslabs.jotter.navigation.AppRoutes
@@ -46,12 +47,14 @@ class NoteDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val notesRepository: NotesRepository,
     private val categoryRepository: CategoryRepository,
+    private val templateRepository: TemplateRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
 
     private val route = savedStateHandle.toRoute<AppRoutes.NoteDetail>()
     private val noteId = route.noteId
     private val passedCategory = route.category
+    private val templateId = route.templateId
 
     val userPreferences: StateFlow<UserPreferences> = userPreferencesRepository.userPreferencesFlow
         .distinctUntilChanged()
@@ -88,12 +91,14 @@ class NoteDetailViewModel @Inject constructor(
         )
 
     init {
-        if (noteId != -1) {
+        if (templateId != 0) {
+            loadTemplateAsNewNote(templateId)
+        } else if (noteId != -1) {
             loadNote(noteId)
         } else {
             val initialState = UiState(
                 category = passedCategory ?: "",
-                isNotePersisted = false, 
+                isNotePersisted = false,
                 isLoading = false
             )
             _uiState.update { initialState }
@@ -101,6 +106,34 @@ class NoteDetailViewModel @Inject constructor(
         }
         observeCategoryCleanup()
         observeNoteUpdates()
+    }
+
+    private fun loadTemplateAsNewNote(templateId: Int) {
+        viewModelScope.launch {
+            val template = templateRepository.getTemplateById(templateId)
+            if (template != null) {
+                val category = template.category.ifBlank { passedCategory ?: "" }
+                val initialState = UiState(
+                    title = template.title,
+                    content = template.content,
+                    category = category,
+                    isNotePersisted = false,
+                    isLoading = false,
+                    isModified = true
+                )
+                _uiState.update { initialState }
+                // Empty baseline: back/discard just exits without a prompt.
+                originalState = initialState.copy(title = "", content = "", category = "")
+            } else {
+                val initialState = UiState(
+                    category = passedCategory ?: "",
+                    isNotePersisted = false,
+                    isLoading = false
+                )
+                _uiState.update { initialState }
+                originalState = initialState
+            }
+        }
     }
 
     private fun observeCategoryCleanup() {

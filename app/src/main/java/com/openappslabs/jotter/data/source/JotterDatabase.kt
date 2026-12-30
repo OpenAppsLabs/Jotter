@@ -20,10 +20,11 @@ import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.openappslabs.jotter.data.model.Category
 import com.openappslabs.jotter.data.model.Note
+import com.openappslabs.jotter.data.model.Template
 
 @Database(
-    entities = [Note::class, Category::class],
-    version = 5,
+    entities = [Note::class, Category::class, Template::class],
+    version = 6,
     exportSchema = true
 )
 abstract class JotterDatabase : RoomDatabase() {
@@ -31,4 +32,6 @@ abstract class JotterDatabase : RoomDatabase() {
     abstract fun noteDao(): NoteDao
 
     abstract fun categoryDao(): CategoryDao
+
+    abstract fun templateDao(): TemplateDao
 }

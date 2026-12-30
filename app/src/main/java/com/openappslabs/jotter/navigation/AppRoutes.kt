@@ -51,8 +51,17 @@ sealed interface AppRoutes {
     data object SecurityScreen : AppRoutes
 
     @Serializable
+    data object Templates : AppRoutes
+
+    @Serializable
+    data class TemplateEdit(
+        val templateId: Int = 0
+    ) : AppRoutes
+
+    @Serializable
     data class NoteDetail(
         val noteId: Int = -1,
-        val category: String? = null
+        val category: String? = null,
+        val templateId: Int = 0
     ) : AppRoutes
 }

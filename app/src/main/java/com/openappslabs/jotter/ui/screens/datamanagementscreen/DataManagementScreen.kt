@@ -32,8 +32,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Download
@@ -66,9 +64,7 @@ import com.openappslabs.jotter.ui.screens.settingsscreen.components.SettingsGrou
 import com.openappslabs.jotter.ui.screens.settingsscreen.components.SettingsItemArrow
 import com.openappslabs.jotter.ui.screens.settingsscreen.components.TinyGap
 import com.openappslabs.jotter.ui.theme.rememberJotterHaptics
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.openappslabs.jotter.utils.DateTimeUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -166,7 +162,7 @@ fun DataManagementScreen(
                         onClick = {
                             haptics.click()
                             if (uiState.hasDataToExport) {
-                                val timeStamp = SimpleDateFormat("yyyyMMdd_HHmmss", Locale.getDefault()).format(Date())
+                                val timeStamp = DateTimeUtils.formatForFile()
                                 exportLauncher.launch("jotter_backup_$timeStamp.json")
                             } else {
                                 activeDialog = BackupDialogType.NO_DATA_TO_EXPORT

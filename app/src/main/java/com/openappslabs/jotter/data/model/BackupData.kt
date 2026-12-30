@@ -23,5 +23,6 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class BackupData(
     val notes: List<Note> = emptyList(),
-    val categories: List<Category> = emptyList()
+    val categories: List<Category> = emptyList(),
+    val templates: List<Template> = emptyList()
 )

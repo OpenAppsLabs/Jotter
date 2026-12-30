@@ -25,9 +25,12 @@ import com.openappslabs.jotter.data.repository.CategoryRepository
 import com.openappslabs.jotter.data.repository.CategoryRepositoryImpl
 import com.openappslabs.jotter.data.repository.NotesRepository
 import com.openappslabs.jotter.data.repository.NotesRepositoryImpl
+import com.openappslabs.jotter.data.repository.TemplateRepository
+import com.openappslabs.jotter.data.repository.TemplateRepositoryImpl
 import com.openappslabs.jotter.data.source.CategoryDao
 import com.openappslabs.jotter.data.source.JotterDatabase
 import com.openappslabs.jotter.data.source.NoteDao
+import com.openappslabs.jotter.data.source.TemplateDao
 import dagger.Binds
 import dagger.Module
 import dagger.Provides
@@ -52,6 +55,11 @@ abstract class DatabaseModule {
         categoryRepositoryImpl: CategoryRepositoryImpl
     ): CategoryRepository
 
+    @Binds
+    @Singleton
+    abstract fun bindTemplateRepository(
+        templateRepositoryImpl: TemplateRepositoryImpl
+    ): TemplateRepository
 
     companion object {
         private val MIGRATION_4_5 = object : Migration(4, 5) {
@@ -59,6 +67,14 @@ abstract class DatabaseModule {
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_isArchived_isTrashed` ON `notes` (`isArchived`, `isTrashed`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_category` ON `notes` (`category`)")
                 db.execSQL("CREATE INDEX IF NOT EXISTS `index_notes_isPinned_updatedTime` ON `notes` (`isPinned`, `updatedTime`)")
+            }
+        }
+
+        private val MIGRATION_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS `templates` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `title` TEXT NOT NULL, `content` TEXT NOT NULL, `category` TEXT NOT NULL, `createdTime` INTEGER NOT NULL)"
+                )
             }
         }
 
@@ -70,7 +86,7 @@ abstract class DatabaseModule {
                 JotterDatabase::class.java,
                 "jotter_db"
             )
-                .addMigrations(MIGRATION_4_5)
+                .addMigrations(MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration(dropAllTables = true)
                 .addCallback(object : RoomDatabase.Callback() {
                     override fun onOpen(db: SupportSQLiteDatabase) {
@@ -94,6 +110,11 @@ abstract class DatabaseModule {
         @Provides
         fun provideCategoryDao(database: JotterDatabase): CategoryDao {
             return database.categoryDao()
+        }
+
+        @Provides
+        fun provideTemplateDao(database: JotterDatabase): TemplateDao {
+            return database.templateDao()
         }
     }
 }

@@ -31,6 +31,8 @@ import com.openappslabs.jotter.ui.screens.notedetailscreen.NoteDetailScreen
 import com.openappslabs.jotter.ui.screens.privacypolicyscreen.PrivacyPolicyScreen
 import com.openappslabs.jotter.ui.screens.securityscreen.SecurityScreen
 import com.openappslabs.jotter.ui.screens.settingsscreen.SettingsScreen
+import com.openappslabs.jotter.ui.screens.templateeditscreen.TemplateEditScreen
+import com.openappslabs.jotter.ui.screens.templatescreen.TemplateScreen
 import com.openappslabs.jotter.ui.screens.trashscreen.TrashScreen
 
 @Composable
@@ -51,8 +53,35 @@ fun AppNavHost(
                 onAddNoteClick = { category ->
                     navController.navigate(AppRoutes.NoteDetail(category = category))
                 },
+                onTemplateClick = { templateId, category ->
+                    navController.navigate(
+                        AppRoutes.NoteDetail(category = category, templateId = templateId)
+                    )
+                },
+                onManageTemplatesClick = {
+                    navController.navigate(AppRoutes.Templates)
+                },
                 onAddCategoryClick = { navController.navigate(AppRoutes.AddCategory) },
                 onSettingsClick = { navController.navigate(AppRoutes.Settings) }
+            )
+        }
+
+        composable<AppRoutes.Templates> {
+            TemplateScreen(
+                onBackClick = navController::popBackStack,
+                onEditTemplateClick = { templateId ->
+                    navController.navigate(AppRoutes.TemplateEdit(templateId = templateId))
+                },
+                onNewTemplateClick = {
+                    navController.navigate(AppRoutes.TemplateEdit(templateId = 0))
+                }
+            )
+        }
+
+        composable<AppRoutes.TemplateEdit> {
+            TemplateEditScreen(
+                onBackClick = navController::popBackStack,
+                onManageCategoryClick = { navController.navigate(AppRoutes.AddCategory) }
             )
         }
 
@@ -69,6 +98,7 @@ fun AppNavHost(
                 onAppearanceClick = { navController.navigate(AppRoutes.AppearanceScreen) },
                 onPreferencesClick = { navController.navigate(AppRoutes.PreferencesScreen) },
                 onCategoriesClick = { navController.navigate(AppRoutes.AddCategory) },
+                onTemplatesClick = { navController.navigate(AppRoutes.Templates) },
                 onTrashClick = { navController.navigate(AppRoutes.Trash) },
                 onSecurityClick = { navController.navigate(AppRoutes.SecurityScreen) }
             )

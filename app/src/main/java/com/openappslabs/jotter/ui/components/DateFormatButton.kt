@@ -54,8 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.openappslabs.jotter.ui.theme.rememberJotterHaptics
-import java.text.SimpleDateFormat
-import java.util.Date
+import com.openappslabs.jotter.utils.DateTimeUtils
 import java.util.Locale
 
 private val DateFormats = listOf(
@@ -81,7 +80,7 @@ fun DateFormatButton(
     val exampleDates = remember(locale) {
         DateFormats.map { format ->
             try {
-                SimpleDateFormat(format, locale).format(Date())
+                DateTimeUtils.formatPattern(format, locale = locale)
             } catch (e: Exception) {
                 format
             }
@@ -90,7 +89,7 @@ fun DateFormatButton(
 
     val currentExampleDate = remember(currentFormat, locale) {
         try {
-            SimpleDateFormat(currentFormat, locale).format(Date())
+            DateTimeUtils.formatPattern(currentFormat, locale = locale)
         } catch (e: Exception) {
             currentFormat
         }

@@ -22,8 +22,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
@@ -41,6 +43,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.openappslabs.jotter.ui.components.SortSheet
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -51,43 +54,44 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.FolderOff
 import androidx.compose.material.icons.outlined.SearchOff
+import com.openappslabs.jotter.data.model.SortType
 import com.openappslabs.jotter.ui.components.EmptyState
 import com.openappslabs.jotter.ui.components.CategoryBar
 import com.openappslabs.jotter.ui.components.CategoryItems
 import com.openappslabs.jotter.ui.components.FAB
+import com.openappslabs.jotter.ui.components.MiniFAB
 import com.openappslabs.jotter.ui.components.NoteCard
 import com.openappslabs.jotter.ui.components.SearchBar
+import com.openappslabs.jotter.ui.components.TemplateSheet
 import com.openappslabs.jotter.ui.theme.rememberJotterHaptics
 import com.openappslabs.jotter.utils.BiometricAuthUtil
-import java.text.SimpleDateFormat
+import com.openappslabs.jotter.utils.DateTimeUtils
 import java.util.Date
 import java.util.Locale
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNoteClick: (Int) -> Unit,
     onAddNoteClick: (String?) -> Unit,
     onAddCategoryClick: () -> Unit,
     onSettingsClick: () -> Unit,
+    onTemplateClick: (Int, String?) -> Unit = { _, _ -> },
+    onManageTemplatesClick: () -> Unit = {},
     viewModel: HomeScreenViewModel = hiltViewModel()
 ) {
     val haptics = rememberJotterHaptics()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val templates by viewModel.templates.collectAsStateWithLifecycle()
     val listState = rememberLazyStaggeredGridState()
     val context = LocalContext.current
     val locale = Locale.getDefault()
 
     var showSortSheet by remember { mutableStateOf(false) }
+    var showTemplateSheet by remember { mutableStateOf(false) }
     val sortSheetState = rememberModalBottomSheetState()
     val dateFormatter = remember(uiState.dateFormat, uiState.isGridView, locale) {
-        val format = if (!uiState.isGridView) {
-            if (uiState.dateFormat.contains("/")) "${uiState.dateFormat}/yyyy"
-            else "${uiState.dateFormat} yyyy"
-        } else {
-            uiState.dateFormat
-        }
-        SimpleDateFormat(format, locale)
+        DateTimeUtils.getCardDateFormatter(uiState.dateFormat, uiState.isGridView, locale)
     }
 
     LaunchedEffect(uiState.selectedCategory) {
@@ -100,12 +104,16 @@ fun HomeScreen(
 
     Scaffold(
         floatingActionButton = {
-            FAB(
-                onClick = {
-                    val category = if (uiState.selectedCategory == "All") null else uiState.selectedCategory
-                    onAddNoteClick(category)
-                }
-            )
+            Column(horizontalAlignment = Alignment.End) {
+                MiniFAB(onClick = { showTemplateSheet = true })
+                Spacer(modifier = Modifier.height(12.dp))
+                FAB(
+                    onClick = {
+                        val category = if (uiState.selectedCategory == "All") null else uiState.selectedCategory
+                        onAddNoteClick(category)
+                    }
+                )
+            }
         }
     ) { innerPadding ->
         Column(
@@ -186,8 +194,9 @@ fun HomeScreen(
                 verticalItemSpacing = 12.dp
             ) {
                 items(uiState.allNotes, key = { it.id }) { note ->
-                    val dateStr = remember(note.createdTime, uiState.dateFormat, uiState.isGridView, locale) {
-                        dateFormatter.format(Date(note.createdTime))
+                    val timestamp = if (uiState.sortType == SortType.LAST_UPDATED) note.updatedTime else note.createdTime
+                    val dateStr = remember(timestamp, uiState.dateFormat, uiState.isGridView, locale) {
+                        dateFormatter.format(Date(timestamp))
                     }
                     NoteCard(
                         note = note,
@@ -237,6 +246,20 @@ fun HomeScreen(
                 viewModel.setSortDirection(it)
             },
             onDismissRequest = { showSortSheet = false }
+        )
+    }
+
+    if (showTemplateSheet) {
+        TemplateSheet(
+            templates = templates,
+            onTemplateSelect = { template ->
+                onTemplateClick(template.id, template.category.ifBlank { null })
+            },
+            onManageTemplatesClick = {
+                showTemplateSheet = false
+                onManageTemplatesClick()
+            },
+            onDismiss = { showTemplateSheet = false }
         )
     }
 }

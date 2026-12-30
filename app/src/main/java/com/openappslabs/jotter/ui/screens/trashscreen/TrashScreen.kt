@@ -33,8 +33,6 @@ import androidx.compose.foundation.lazy.staggeredgrid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -66,7 +64,7 @@ import com.openappslabs.jotter.ui.components.NoteCard
 import com.openappslabs.jotter.ui.components.ConfirmationDialog
 import com.openappslabs.jotter.ui.theme.rememberJotterHaptics
 import com.openappslabs.jotter.utils.BiometricAuthUtil
-import java.text.SimpleDateFormat
+import com.openappslabs.jotter.utils.DateTimeUtils
 import java.util.Date
 import java.util.Locale
 
@@ -86,13 +84,7 @@ fun TrashScreen(
     
     val locale = Locale.getDefault()
     val dateFormatter = remember(uiState.dateFormat, uiState.isGridView, locale) {
-        val format = if (!uiState.isGridView) {
-            if (uiState.dateFormat.contains("/")) "${uiState.dateFormat}/yyyy"
-            else "${uiState.dateFormat} yyyy"
-        } else {
-            uiState.dateFormat
-        }
-        SimpleDateFormat(format, locale)
+        DateTimeUtils.getCardDateFormatter(uiState.dateFormat, uiState.isGridView, locale)
     }
 
     Scaffold(

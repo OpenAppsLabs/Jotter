@@ -20,8 +20,10 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.openappslabs.jotter.data.model.Note
+import com.openappslabs.jotter.data.model.Template
 import com.openappslabs.jotter.data.repository.CategoryRepository
 import com.openappslabs.jotter.data.repository.NotesRepository
+import com.openappslabs.jotter.data.repository.TemplateRepository
 import com.openappslabs.jotter.data.repository.UserPreferencesRepository
 import com.openappslabs.jotter.data.model.SortDirection
 import com.openappslabs.jotter.data.model.SortType
@@ -42,10 +44,18 @@ import kotlin.comparisons.then
 class HomeScreenViewModel @Inject constructor(
     private val notesRepository: NotesRepository,
     private val categoryRepository: CategoryRepository,
+    private val templateRepository: TemplateRepository,
     private val userPreferencesRepository: UserPreferencesRepository
 ) : ViewModel() {
     private val _selectedCategory = MutableStateFlow("All")
     private val _searchQuery = MutableStateFlow("")
+
+    val templates: StateFlow<List<Template>> = templateRepository.getAllTemplates()
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5_000),
+            initialValue = emptyList()
+        )
 
     val uiState: StateFlow<UiState> = combine(
         notesRepository.getAllNotes(),
